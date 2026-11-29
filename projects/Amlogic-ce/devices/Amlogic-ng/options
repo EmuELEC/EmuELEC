@@ -114,7 +114,7 @@
                         RTL8852BS-aml RTL8152-aml w1-aml aml_bt RTL8192CU RTL8192DU RTL8192EU RTL8188EU RTL8821CU
                         ssv6xxx-aml mt7668-wifi-bt RTL8188FTV-aml RTL8189ES-aml RTL8189FS-aml
                         RTL8723BS-aml RTL8822BS-aml RTL8821CS-aml qca9377-aml
-                        qca6174-aml smartchip"
+                        qca6174-aml smartchip s9082c-aml"
 
   # additional Firmware to use (dvb-firmware, misc-firmware, wlan-firmware)
   # Space separated list is supported,
