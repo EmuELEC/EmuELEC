@@ -191,15 +191,16 @@ dolphin_hat() {
   return 0
 }
 
+# GameCube by position: A south, B west, X east, Y north
 declare -A GC_DOLPHIN_BUTTONS=(
   [dpleft]="D-Pad/Left"
   [dpright]="D-Pad/Right"
   [dpup]="D-Pad/Up"
   [dpdown]="D-Pad/Down"
-  [x]="Buttons/X"
-  [y]="Buttons/Y"
-  [a]="Buttons/A"
-  [b]="Buttons/B"
+  [x]="Buttons/Y"
+  [y]="Buttons/X"
+  [a]="Buttons/B"
+  [b]="Buttons/A"
   [lefttrigger]="Triggers/L"
   [righttrigger]="Triggers/R"
   [start]="Buttons/Start"
@@ -212,10 +213,10 @@ declare -A WII_DOLPHIN_BUTTONS=(
   [dpright]="D-Pad/Right"
   [dpup]="D-Pad/Up"
   [dpdown]="D-Pad/Down"
-  [x]="Buttons/X"
-  [y]="Buttons/Y"
-  [a]="Buttons/A"
-  [b]="Buttons/B"
+  [x]="Buttons/Y"
+  [y]="Buttons/X"
+  [a]="Buttons/B"
+  [b]="Buttons/A"
   [leftshoulder]="Triggers/L"
   [rightshoulder]="Triggers/R"
   [back]="Buttons/-"
@@ -229,17 +230,37 @@ declare -A WII_DOLPHIN_BUTTONS=(
 
 BTN_SWAP_XY=$(get_ee_setting dolphin_joy_swap_xy)
 if [[ "${BTN_SWAP_XY}" == "1" ]]; then
-  GC_DOLPHIN_BUTTONS[x]="Buttons/Y"
-  GC_DOLPHIN_BUTTONS[y]="Buttons/X"
-  WII_DOLPHIN_BUTTONS[x]="Buttons/Y"
-  WII_DOLPHIN_BUTTONS[y]="Buttons/X"
+  GC_DOLPHIN_BUTTONS[x]="Buttons/X"
+  GC_DOLPHIN_BUTTONS[y]="Buttons/Y"
+  WII_DOLPHIN_BUTTONS[x]="Buttons/X"
+  WII_DOLPHIN_BUTTONS[y]="Buttons/Y"
 fi
 BTN_SWAP_AB=$(get_ee_setting dolphin_joy_swap_ab)
 if [[ "${BTN_SWAP_AB}" == "1" ]]; then
-  GC_DOLPHIN_BUTTONS[a]="Buttons/B"
-  GC_DOLPHIN_BUTTONS[b]="Buttons/A"
-  WII_DOLPHIN_BUTTONS[a]="Buttons/B"
-  WII_DOLPHIN_BUTTONS[b]="Buttons/A"
+  GC_DOLPHIN_BUTTONS[a]="Buttons/A"
+  GC_DOLPHIN_BUTTONS[b]="Buttons/B"
+  WII_DOLPHIN_BUTTONS[a]="Buttons/A"
+  WII_DOLPHIN_BUTTONS[b]="Buttons/B"
+fi
+
+# Wii controller from ES (dolphin.sh): classic (default), motion or sideways
+# motion/sideways: Wiimote without extension, left stick = tilt
+WII_PREFIX="Classic/"
+if [[ "${DOLPHIN_WIIMOTE}" == "motion" || "${DOLPHIN_WIIMOTE}" == "sideways" ]]; then
+  WII_PREFIX=""
+  WII_DOLPHIN_BUTTONS=(
+    [dpleft]="D-Pad/Left"
+    [dpright]="D-Pad/Right"
+    [dpup]="D-Pad/Up"
+    [dpdown]="D-Pad/Down"
+    [a]="Buttons/1"
+    [b]="Buttons/2"
+    [x]="Buttons/A"
+    [y]="Buttons/B"
+    [start]="Buttons/+"
+    [back]="Buttons/-"
+    [guide]="Buttons/Home"
+  )
 fi
 
 declare -A WII_DOLPHIN_STICKS=(
@@ -251,6 +272,13 @@ declare -A WII_DOLPHIN_STICKS=(
   ["rightx,1"]="Right Stick/Right"
   ["righty,0"]="Right Stick/Up"
   ["righty,1"]="Right Stick/Down"
+)
+
+declare -A WII_DOLPHIN_TILT=(
+  ["leftx,0"]="Tilt/Left"
+  ["leftx,1"]="Tilt/Right"
+  ["lefty,0"]="Tilt/Forward"
+  ["lefty,1"]="Tilt/Backward"
 )
 
 declare -A GC_DOLPHIN_STICKS=(
@@ -284,7 +312,8 @@ add_or_increment_id() {
 # Cleans all the inputs for the gamepad with name ${GAMEPAD} and player ${1}
 clean_pad() {
 
-  declare -a params=(".*Stick\/Modifier\/Range" ".*Stick\/Dead\ Zone")
+  # keeps user settings: stick range/dead zone and the Triforce buttons (Test/Service/Coin)
+  declare -a params=(".*Stick\/Modifier\/Range" ".*Stick\/Dead\ Zone" "Triforce\/.*")
   jc_wipe_config_sub_heading "${CONFIG}" "[GCPad${1}]" "${CONFIG_TMP}" "${params[@]}"
 
   jc_wipe_config_sub_heading "${WII_CONFIG}" "[Wiimote${1}]" "${WII_CONFIG_TMP}"
@@ -320,7 +349,14 @@ set_pad() {
 
   echo "[Wiimote${1}]" >> ${WII_CONFIG}
   echo "Device = evdev/${JOY_INDEX}/${JOY_NAME}" >> ${WII_CONFIG}
-  echo "Extension = Classic" >> ${WII_CONFIG}
+  if [[ -z "${WII_PREFIX}" ]]; then
+    echo "Extension = None" >> ${WII_CONFIG}
+    [[ "${DOLPHIN_WIIMOTE}" == "sideways" ]] && echo "Options/Sideways Wiimote = True" >> ${WII_CONFIG}
+    echo "Tilt/Angle = 25" >> ${WII_CONFIG}
+    echo "Tilt/Dead Zone = 15" >> ${WII_CONFIG}
+  else
+    echo "Extension = Classic" >> ${WII_CONFIG}
+  fi
   echo "Source = 1" >> ${WII_CONFIG}
 
   build_evdev_maps "${2}"
@@ -368,8 +404,8 @@ set_pad() {
       # Wii CREATE BUTTON MAPS (inlcuding hats).
       local WII_INDEX="${WII_DOLPHIN_BUTTONS[${BUTTON_INDEX}]}"
       if [[ ! -z "${WII_INDEX}" ]]; then
-        [[ ! -z "${VAL}" ]] && echo "Classic/${WII_INDEX} = \`${VAL}\`" >> ${WII_CONFIG_TMP}
-        [[ ! -z "${AXIS}" ]] && echo "Classic/${WII_INDEX} = \`Axis ${AXIS}${HALF:--+}\`" >> ${WII_CONFIG_TMP}
+        [[ ! -z "${VAL}" ]] && echo "${WII_PREFIX}${WII_INDEX} = \`${VAL}\`" >> ${WII_CONFIG_TMP}
+        [[ ! -z "${AXIS}" ]] && echo "${WII_PREFIX}${WII_INDEX} = \`Axis ${AXIS}${HALF:--+}\`" >> ${WII_CONFIG_TMP}
       fi
 
       # Create Axis Maps (GC and Wii)
@@ -378,8 +414,13 @@ set_pad() {
           leftx|lefty|rightx|righty)
             echo "${GC_DOLPHIN_STICKS[${BUTTON_INDEX},0]} = \`Axis ${AXIS}${NEG}\`" >> ${CONFIG_TMP}
             echo "${GC_DOLPHIN_STICKS[${BUTTON_INDEX},1]} = \`Axis ${AXIS}${POS}\`" >> ${CONFIG_TMP}
-            echo "Classic/${WII_DOLPHIN_STICKS[${BUTTON_INDEX},0]} = \`Axis ${AXIS}${NEG}\`" >> ${WII_CONFIG_TMP}
-            echo "Classic/${WII_DOLPHIN_STICKS[${BUTTON_INDEX},1]} = \`Axis ${AXIS}${POS}\`" >> ${WII_CONFIG_TMP}
+            if [[ -n "${WII_PREFIX}" ]]; then
+              echo "Classic/${WII_DOLPHIN_STICKS[${BUTTON_INDEX},0]} = \`Axis ${AXIS}${NEG}\`" >> ${WII_CONFIG_TMP}
+              echo "Classic/${WII_DOLPHIN_STICKS[${BUTTON_INDEX},1]} = \`Axis ${AXIS}${POS}\`" >> ${WII_CONFIG_TMP}
+            elif [[ -n "${WII_DOLPHIN_TILT[${BUTTON_INDEX},0]}" ]]; then
+              echo "${WII_DOLPHIN_TILT[${BUTTON_INDEX},0]} = \`Axis ${AXIS}${NEG}\`" >> ${WII_CONFIG_TMP}
+              echo "${WII_DOLPHIN_TILT[${BUTTON_INDEX},1]} = \`Axis ${AXIS}${POS}\`" >> ${WII_CONFIG_TMP}
+            fi
             ;;
         esac
       fi
