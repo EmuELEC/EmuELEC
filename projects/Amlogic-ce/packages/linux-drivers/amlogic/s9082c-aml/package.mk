@@ -2,8 +2,8 @@
 # Copyright (C) 2026-present Team CoreELEC (https://coreelec.org)
 
 PKG_NAME="s9082c-aml"
-PKG_VERSION="1.1.0"
-PKG_SHA256="25165acb003ab6ff52817b0591ab33618e31cebb00fefaa4f8ac280373dc8683"
+PKG_VERSION="1.1.1"
+PKG_SHA256="2a1e477f5d4aade177bd9ed636ab5eee9f3e36de1c5ab79efe7294cb75ed20ce"
 PKG_ARCH="arm aarch64"
 PKG_LICENSE="GPL"
 PKG_SITE="https://github.com/Neur-alx/s9082c-linux-driver"
