@@ -283,7 +283,7 @@ esac
         fi
     ;;
     "retroachievements")
-        if [[ $(array_contains "${PLATFORM}" "${RETROARCHIVEMENTS[@]}") && "${2}" == "1" ]]; then
+        if array_contains "${PLATFORM}" "${RETROARCHIVEMENTS[@]}" && [[ "${2}" == "1" || "${2}" == "true" ]]; then
             # Batch read all retroachievements settings at once
             local RA_USER=$(get_setting "retroachievements.username")
             local RA_PASS=$(get_setting "retroachievements.password")
