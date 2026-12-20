@@ -1,0 +1,66 @@
+diff --git a/frontends/libretro/src/lib.rs b/frontends/libretro/src/lib.rs
+index 2c1fef1..90fabc5 100644
+--- a/frontends/libretro/src/lib.rs
++++ b/frontends/libretro/src/lib.rs
+@@ -711,6 +711,12 @@ struct Core {
+     gl_frames_before: u32,
+     /// Signature of the last delivered frame.
+     last_signature: Option<u64>,
++    /// Whether the last frame the frontend has is the GPU's, and the console screen's write count
++    /// then. A turn where the GPU did not draw (a game at 30 FPS, or below) repeats that frame
++    /// while the screen stays the same: delivering the screen instead showed a stale CPU frame
++    /// between two GPU ones, and the image flickered (Quake 2).
++    shown_on_gpu: bool,
++    screen_writes: u64,
+     /// Virtual clock of the last call, so the audio follows the time that really passed.
+     last_clock_ms: u32,
+     /// Wall clock of the last audio delivery. A frame on the Vita takes longer than the
+@@ -2700,6 +2706,8 @@ unsafe fn load(
+         accepts_dupe: false,
+         gl_frames_before: 0,
+         last_signature: None,
++        shown_on_gpu: false,
++        screen_writes: 0,
+         last_clock_ms: 0,
+         #[cfg(target_os = "vita")]
+         last_real_audio: std::time::Instant::now(),
+@@ -2818,6 +2826,7 @@ fn switch_to(state: &mut Core, path: &Path, opened_via_z_wheel: bool) -> Result<
+     state.stopped = false;
+     state.frames_after_stop = 0;
+     state.last_signature = None;
++    state.shown_on_gpu = false;
+     state.prev_select = false;
+     state.last_clock_ms = state.session.clock_ms();
+     #[cfg(target_os = "vita")]
+@@ -3068,6 +3077,13 @@ pub extern "C" fn retro_run() {
+         // pixel pointer. Do not copy 600 KiB or compute a CPU signature in that case: besides being
+         // useless, it competed with the Mali for the same weak CPU we want to leave to the guest.
+         let on_gpu = gpu().is_some() && drew_on_gpu;
++        let writes = screen.writes();
++        let repeat_gpu = !on_gpu
++            && state.shown_on_gpu
++            && state.accepts_dupe
++            && writes == state.screen_writes;
++        state.shown_on_gpu = on_gpu || repeat_gpu;
++        state.screen_writes = writes;
+         // The console is 640×480 (a phone game, its phone's size), and that is the frame the
+         // shader expects to receive. A different size is warned about once, instead of showing up
+         // as a skewed image with no explanation.
+@@ -3083,7 +3099,7 @@ pub extern "C" fn retro_run() {
+         // not, we deliver the same bytes again; in both cases the image really is 30.
+         // **The borrowed buffer, when the frontend offers it.** Only on the software path: with
+         // drawing on the GPU the FBO is what presents, and there is no CPU frame to write.
+-        let borrowed = match on_gpu {
++        let borrowed = match on_gpu || repeat_gpu {
+             true => None,
+             false => request_frontend_buffer(width, height),
+         };
+@@ -3093,6 +3109,8 @@ pub extern "C" fn retro_run() {
+             .unwrap_or(width as usize * 2);
+         let duplicate = if on_gpu {
+             false
++        } else if repeat_gpu {
++            true
+         } else if state.fps_limit_doubles {
+             state.accepts_dupe
+         } else {
