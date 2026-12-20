@@ -1,0 +1,61 @@
+diff --git a/frontends/libretro/src/lib.rs b/frontends/libretro/src/lib.rs
+index 06c392f..2c1fef1 100644
+--- a/frontends/libretro/src/lib.rs
++++ b/frontends/libretro/src/lib.rs
+@@ -1078,19 +1078,19 @@ fn mirror_key(port: u32) -> Option<&'static CStr> {
+ /// **right** (checked against the official images). That is why Button 1 lands on the RetroPad's
+ /// `B`, which is the bottom one, and not on `A`, which is the right one. See
+ /// `docs/implementation/09-input.md`.
+-const RETROPAD_BUTTONS: [(u32, &str, &str); 12] = [
+-    (ID_UP, "up", "D-pad up"),
+-    (ID_DOWN, "down", "D-pad down"),
+-    (ID_LEFT, "left", "D-pad left"),
+-    (ID_RIGHT, "right", "D-pad right"),
+-    (ID_B, "b1", "Button 1 (bottom)"),
+-    (ID_Y, "b2", "Button 2 (left)"),
+-    (ID_X, "b3", "Button 3 (top)"),
+-    (ID_A, "b4", "Button 4 (right)"),
+-    (ID_L, "zl", "ZL"),
+-    (ID_R, "zr", "ZR"),
+-    (ID_START, "start", "Start"),
+-    (ID_SELECT, "back", "HOME/Back"),
++const RETROPAD_BUTTONS: [(u32, &str, &CStr); 12] = [
++    (ID_UP, "up", c"D-pad up"),
++    (ID_DOWN, "down", c"D-pad down"),
++    (ID_LEFT, "left", c"D-pad left"),
++    (ID_RIGHT, "right", c"D-pad right"),
++    (ID_B, "b1", c"Button 1 (bottom)"),
++    (ID_Y, "b2", c"Button 2 (left)"),
++    (ID_X, "b3", c"Button 3 (top)"),
++    (ID_A, "b4", c"Button 4 (right)"),
++    (ID_L, "zl", c"ZL"),
++    (ID_R, "zr", c"ZR"),
++    (ID_START, "start", c"Start"),
++    (ID_SELECT, "back", c"HOME/Back"),
+ ];
+ 
+ /// Reads the RetroPad and builds the state the console sees.
+@@ -1228,19 +1228,19 @@ unsafe fn register_buttons() {
+                 device: DEVICE_JOYPAD,
+                 index: 0,
+                 id,
+-                description: text.as_ptr() as *const c_char,
++                description: text.as_ptr(),
+             });
+         }
+         for (index, id, text) in [
+-            (ANALOG_LEFT, ANALOG_AXIS_X, "Stick X"),
+-            (ANALOG_LEFT, ANALOG_AXIS_Y, "Stick Y"),
++            (ANALOG_LEFT, ANALOG_AXIS_X, c"Stick X"),
++            (ANALOG_LEFT, ANALOG_AXIS_Y, c"Stick Y"),
+         ] {
+             descriptors.push(RetroInputDescriptor {
+                 port: port_index,
+                 device: DEVICE_ANALOG,
+                 index,
+                 id,
+-                description: text.as_ptr() as *const c_char,
++                description: text.as_ptr(),
+             });
+         }
+     }

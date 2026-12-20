@@ -383,7 +383,8 @@ vice \
 vircon32 \
 virtualxt \
 wasm4 \
-yabasanshiro"
+yabasanshiro \
+zeebx"
 
 LIBRETRO_EXTRA_CORES="chailove \
 crocods \
