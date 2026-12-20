@@ -6216,6 +6216,33 @@
           ]
         }
       ]
+    },
+    {
+      "name": "zeebo",
+      "fullname": "Zeebo",
+      "manufacturer": "TecToy",
+      "release": "2009",
+      "hardware": "console",
+      "path": "/storage/roms/zeebo",
+      "platform": "zeebo",
+      "theme": "zeebo",
+      "command": "default",
+      "extensions": [
+        ".mod",
+        ".zip",
+        ".7z"
+      ],
+      "emulators": [
+        {
+          "name": "libretro",
+          "cores": [
+            {
+              "name": "zeebx",
+              "default": true
+            }
+          ]
+        }
+      ]
     }
   ]
 }
